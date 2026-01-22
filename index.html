@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>猜数字</title>
+    <style>
+        body { font-family: sans-serif; background: linear-gradient(135deg, #667eea, #764ba2); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .container { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); width: 90%; max-width: 400px; text-align: center; }
+        h1 { color: #333; margin-top: 0; background: linear-gradient(45deg, #667eea, #764ba2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .info { background: #f5f5f5; padding: 10px; border-radius: 8px; margin: 15px 0; }
+        .stats { display: flex; justify-content: space-between; margin: 20px 0; }
+        .stat { background: #f8f9fa; padding: 10px; border-radius: 8px; flex: 1; margin: 0 5px; }
+        .stat-value { font-size: 24px; font-weight: bold; color: #667eea; }
+        #guess { width: 100%; padding: 12px; font-size: 18px; border: 2px solid #ddd; border-radius: 8px; margin: 10px 0; text-align: center; }
+        .buttons { display: flex; gap: 10px; margin: 15px 0; }
+        button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; transition: 0.3s; }
+        #submit { background: #667eea; color: white; }
+        #reset { background: #f8f9fa; color: #333; border: 1px solid #ddd; }
+        button:hover { transform: translateY(-2px); box-shadow: 0 5px 10px rgba(0,0,0,0.1); }
+        #message { min-height: 60px; padding: 10px; border-radius: 8px; margin: 15px 0; display: flex; align-items: center; justify-content: center; }
+        .history { max-height: 120px; overflow-y: auto; border: 1px solid #eee; border-radius: 8px; padding: 10px; margin-top: 15px; }
+        .history-item { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #f0f0f0; }
+        .correct { background: #d4edda; color: #155724; }
+        .high { background: #f8d7da; color: #721c24; }
+        .low { background: #fff3cd; color: #856404; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>猜数字</h1>
+        <div class="info">猜一个1-100之间的数字，你有8次机会</div>
+        <div class="stats">
+            <div class="stat">剩余次数<br><span class="stat-value" id="left">8</span></div>
+            <div class="stat">已猜次数<br><span class="stat-value" id="made">0</span></div>
+        </div>
+        <input type="number" id="guess" placeholder="输入数字" min="1" max="100">
+        <div class="buttons">
+            <button id="submit">猜</button>
+            <button id="reset">重来</button>
+        </div>
+        <div id="message">开始游戏！</div>
+        <div class="history">
+            <div style="color:#666; margin-bottom:5px;">历史记录</div>
+            <div id="history"></div>
+        </div>
+    </div>
+    <script>
+        let target = Math.floor(Math.random() * 100) + 1;
+        let left = 8, made = 0, active = true;
+        const guess = document.getElementById('guess');
+        const submit = document.getElementById('submit');
+        const reset = document.getElementById('reset');
+        const message = document.getElementById('message');
+        const history = document.getElementById('history');
+        const leftEl = document.getElementById('left');
+        const madeEl = document.getElementById('made');
+        
+        console.log(`目标数字: ${target}`); // 调试用
+        
+        function updateUI() {
+            leftEl.textContent = left;
+            madeEl.textContent = made;
+            guess.value = '';
+            guess.focus();
+        }
+        
+        function handleGuess() {
+            if (!active) return;
+            const val = parseInt(guess.value);
+            if (isNaN(val) || val < 1 || val > 100) {
+                message.textContent = '请输入1-100之间的数字！';
+                message.className = 'low';
+                return;
+            }
+            made++;
+            left--;
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            
+            if (val === target) {
+                message.textContent = `🎉 恭喜！数字是 ${target}`;
+                message.className = 'correct';
+                item.innerHTML = `<span>第${made}次</span><span>${val} ✅</span>`;
+                item.classList.add('correct');
+                active = false;
+                submit.disabled = true;
+            } else if (val < target) {
+                message.textContent = `太小了，再大点`;
+                message.className = 'low';
+                item.innerHTML = `<span>第${made}次</span><span>${val} ↑</span>`;
+                item.classList.add('low');
+            } else {
+                message.textContent = `太大了，再小点`;
+                message.className = 'high';
+                item.innerHTML = `<span>第${made}次</span><span>${val} ↓</span>`;
+                item.classList.add('high');
+            }
+            
+            history.prepend(item);
+            
+            
+            if (left === 0 && val !== target) {
+                message.textContent = `游戏结束！正确答案是 ${target}`;
+                message.className = 'high';
+                active = false;
+                submit.disabled = true;
+            }
+            
+            updateUI();
+        }
+        
+        function initGame() {
+            target = Math.floor(Math.random() * 100) + 1;
+            left = 8;
+            made = 0;
+            active = true;
+            message.textContent = '新游戏开始！猜一个1-100的数字';
+            message.className = '';
+            history.innerHTML = '<div style="color:#666; margin-bottom:5px;">历史记录</div>';
+            submit.disabled = false;
+            console.log(`目标数字: ${target}`); // 调试用
+            updateUI();
+        }
+        
+        submit.addEventListener('click', handleGuess);
+        guess.addEventListener('keypress', e => { if (e.key === 'Enter') handleGuess(); });
+        reset.addEventListener('click', initGame);
+        
+        updateUI();
+    </script>
+</body>
+</html>
+          
